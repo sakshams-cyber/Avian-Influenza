@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT))
 
 from src.metrics import compute_metrics
 from src.models import BindingPredictor, get_verdict
+from src.pipeline import load_recommended_sequences, load_recommendations
 from src.preprocessing import clean_sequence, load_fasta_file, validate_sequence
 
 DATA_DIR = ROOT / "data"
@@ -20,22 +21,16 @@ DATA_DIR = ROOT / "data"
 # H5N1 HA target: A/Vietnam/1203/2004 (UniProt A0A076G8X7)
 DEFAULT_TARGET = load_fasta_file(DATA_DIR / "h5n1_ha_target.fasta")[1]
 
-# Preset candidates
-PRESET_HIGH = (
-    "Stem-binding peptide motif (CR6261 epitope region analog): "
-    "conserved HA stem helix A fragment with hydrophobic core."
-)
-PRESET_MODERATE = (
-    "Partial HA stem overlap peptide with moderate conservation "
-    "against H5N1 hemagglutinin."
-)
-PRESET_LOW = (
-    "Unrelated viral polymerase fragment — expected poor HA stem binding."
-)
-
 CANDIDATE_HIGH = load_fasta_file(DATA_DIR / "samples" / "candidate_high.fasta")[1]
 CANDIDATE_MODERATE = load_fasta_file(DATA_DIR / "samples" / "candidate_moderate.fasta")[1]
 CANDIDATE_LOW = load_fasta_file(DATA_DIR / "samples" / "candidate_low.fasta")[1]
+
+# Closed-loop Model 2 recommendations (written by scripts/run_closed_loop.py)
+_RECS = load_recommended_sequences(ROOT, max_n=3)
+REC_1 = _RECS[0] if len(_RECS) > 0 else CANDIDATE_HIGH
+REC_2 = _RECS[1] if len(_RECS) > 1 else CANDIDATE_MODERATE
+REC_3 = _RECS[2] if len(_RECS) > 2 else CANDIDATE_LOW
+_REC_META = load_recommendations(ROOT)
 
 DISCLAIMER = (
     "**Research use only.** This tool provides *computational* binding probability "
@@ -194,6 +189,27 @@ def build_app() -> gr.Blocks:
                     btn_low = gr.Button("Low Candidate", variant="secondary", size="sm")
                     btn_reset = gr.Button("Reset Target", variant="secondary", size="sm")
 
+                gr.Markdown(
+                    "**Model 2 Recommendations**  \n"
+                    "Generated offline by EGNN diffusion → inverse fold → ranked by this predictor. "
+                    "Run `python scripts/run_closed_loop.py` to refresh."
+                )
+                with gr.Row():
+                    btn_rec1 = gr.Button("Rec #1", variant="secondary", size="sm")
+                    btn_rec2 = gr.Button("Rec #2", variant="secondary", size="sm")
+                    btn_rec3 = gr.Button("Rec #3", variant="secondary", size="sm")
+
+                n_recs = len(_REC_META.get("top_recommendations") or [])
+                if n_recs:
+                    top = _REC_META["top_recommendations"][:3]
+                    rec_lines = "\n".join(
+                        f"- `{c.get('id', '?')}`: P_bind={c.get('p_bind', 0):.3f} ({c.get('verdict', '')})"
+                        for c in top
+                    )
+                    gr.Markdown(f"Latest ranked recommendations:\n{rec_lines}")
+                else:
+                    gr.Markdown("_No recommendations yet — run the closed-loop script._")
+
                 analyze_btn = gr.Button("Analyze Candidate", variant="primary", size="lg")
 
             with gr.Column(scale=1):
@@ -213,7 +229,8 @@ def build_app() -> gr.Blocks:
             "---\n"
             "**Architecture:** ESM-2 (`esm2_t12_35M_UR50D`, D=480) mean-pooled embeddings "
             "→ concatenation → MLP (256→64→1, BatchNorm, Dropout) → Sigmoid  \n"
-            "**Pipeline stage:** Phase 2 — Predictor & GUI (Model 1 / The Judge)"
+            "**Pipeline:** Model 2 (EGNN diffusion + inverse fold) generates candidates offline; "
+            "this GUI (Model 1) scores them. Computational research only — not a cure."
         )
 
         analyze_btn.click(
@@ -226,6 +243,9 @@ def build_app() -> gr.Blocks:
         btn_mod.click(lambda: CANDIDATE_MODERATE, outputs=candidate_box)
         btn_low.click(lambda: CANDIDATE_LOW, outputs=candidate_box)
         btn_reset.click(lambda: DEFAULT_TARGET, outputs=target_box)
+        btn_rec1.click(lambda: REC_1, outputs=candidate_box)
+        btn_rec2.click(lambda: REC_2, outputs=candidate_box)
+        btn_rec3.click(lambda: REC_3, outputs=candidate_box)
 
     return app
 

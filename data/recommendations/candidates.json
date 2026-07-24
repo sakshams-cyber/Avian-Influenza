@@ -1,0 +1,115 @@
+{
+  "generated_at": "2026-07-24T18:46:57.803843+00:00",
+  "disclaimer": "Research/computational use only. Scores are not validated therapeutic efficacy and do not constitute proof of antiviral activity or a cure.",
+  "target": "H5N1 HA A/Vietnam/1203/2004",
+  "pipeline": "EGNN diffusion \u2192 InverseFoldMPNN \u2192 BindingPredictor",
+  "n_generated": 8,
+  "candidates": [
+    {
+      "id": "gen_02",
+      "sequence": "QKMIRVPEEKWQRLMQEKFENWHAGQMSLERLCQKCWHEIDKASPMWK",
+      "p_bind": 0.1495,
+      "verdict": "LOW CANDIDATE",
+      "length": 48,
+      "pdb": "data/recommendations/structures/candidate_02.pdb"
+    },
+    {
+      "id": "gen_05",
+      "sequence": "IRCDYWHIGAVNESWYELVQQQPGDHCQAFMMAPGIATMWKRKSEFRE",
+      "p_bind": 0.1284,
+      "verdict": "LOW CANDIDATE",
+      "length": 48,
+      "pdb": "data/recommendations/structures/candidate_05.pdb"
+    },
+    {
+      "id": "gen_03",
+      "sequence": "GVTQERHCPMWFAWGVLCKKAEIQNSAGPDATMKSQVSDVCPLHNRKD",
+      "p_bind": 0.0671,
+      "verdict": "LOW CANDIDATE",
+      "length": 48,
+      "pdb": "data/recommendations/structures/candidate_03.pdb"
+    },
+    {
+      "id": "gen_01",
+      "sequence": "QCLELYFAGYNDTMTEEVQANKKKFWAKYCWIGHWHLAAFRHQFQKGN",
+      "p_bind": 0.0616,
+      "verdict": "LOW CANDIDATE",
+      "length": 48,
+      "pdb": "data/recommendations/structures/candidate_01.pdb"
+    },
+    {
+      "id": "gen_08",
+      "sequence": "IHGVYPWNSDWVRMYNCQGEARSIDYNICEGVCFWLSFCAMCQTWIWP",
+      "p_bind": 0.0456,
+      "verdict": "LOW CANDIDATE",
+      "length": 48,
+      "pdb": "data/recommendations/structures/candidate_08.pdb"
+    },
+    {
+      "id": "gen_06",
+      "sequence": "CVKDHPIPSFWTDNTLKIVSRQIPHQSHFQAFMHWLPEYEARRHYICN",
+      "p_bind": 0.0418,
+      "verdict": "LOW CANDIDATE",
+      "length": 48,
+      "pdb": "data/recommendations/structures/candidate_06.pdb"
+    },
+    {
+      "id": "gen_04",
+      "sequence": "MTPDGTNLWCHYRCQHFVSAETSTGSYWYTFCHSFIGYNGHRYFYQYM",
+      "p_bind": 0.0156,
+      "verdict": "LOW CANDIDATE",
+      "length": 48,
+      "pdb": "data/recommendations/structures/candidate_04.pdb"
+    },
+    {
+      "id": "gen_07",
+      "sequence": "IFWPFRTYNGFFDVRTHDERLSYADHLHVQTNHHSSYDIGGHDGGMDD",
+      "p_bind": 0.0102,
+      "verdict": "LOW CANDIDATE",
+      "length": 48,
+      "pdb": "data/recommendations/structures/candidate_07.pdb"
+    }
+  ],
+  "top_recommendations": [
+    {
+      "id": "gen_02",
+      "sequence": "QKMIRVPEEKWQRLMQEKFENWHAGQMSLERLCQKCWHEIDKASPMWK",
+      "p_bind": 0.1495,
+      "verdict": "LOW CANDIDATE",
+      "length": 48,
+      "pdb": "data/recommendations/structures/candidate_02.pdb"
+    },
+    {
+      "id": "gen_05",
+      "sequence": "IRCDYWHIGAVNESWYELVQQQPGDHCQAFMMAPGIATMWKRKSEFRE",
+      "p_bind": 0.1284,
+      "verdict": "LOW CANDIDATE",
+      "length": 48,
+      "pdb": "data/recommendations/structures/candidate_05.pdb"
+    },
+    {
+      "id": "gen_03",
+      "sequence": "GVTQERHCPMWFAWGVLCKKAEIQNSAGPDATMKSQVSDVCPLHNRKD",
+      "p_bind": 0.0671,
+      "verdict": "LOW CANDIDATE",
+      "length": 48,
+      "pdb": "data/recommendations/structures/candidate_03.pdb"
+    },
+    {
+      "id": "gen_01",
+      "sequence": "QCLELYFAGYNDTMTEEVQANKKKFWAKYCWIGHWHLAAFRHQFQKGN",
+      "p_bind": 0.0616,
+      "verdict": "LOW CANDIDATE",
+      "length": 48,
+      "pdb": "data/recommendations/structures/candidate_01.pdb"
+    },
+    {
+      "id": "gen_08",
+      "sequence": "IHGVYPWNSDWVRMYNCQGEARSIDYNICEGVCFWLSFCAMCQTWIWP",
+      "p_bind": 0.0456,
+      "verdict": "LOW CANDIDATE",
+      "length": 48,
+      "pdb": "data/recommendations/structures/candidate_08.pdb"
+    }
+  ]
+}

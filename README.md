@@ -1,93 +1,103 @@
-# Avian Influenza — H5N1 Binding Predictor
+# Avian Influenza — H5N1 Computational Binding Pipeline
 
-Computational pipeline for evaluating candidate molecule binding against **Influenza A (H5N1) Hemagglutinin (HA)**. This repository implements **Phase 2** of a larger discovery engine: the **Predictor GUI (Model 1)** — an ESM-2 transformer encoder with an MLP classification head, wrapped in a Gradio web interface.
+Closed-loop computational discovery pipeline targeting **Influenza A (H5N1) Hemagglutinin (HA)**.
 
-> **Disclaimer:** This is a **research/computational tool only**. Predicted binding scores are not validated for therapeutic efficacy and do **not** constitute proof of antiviral activity or a cure.
+> **Disclaimer:** Research/computational use only. Scores and generated candidates are **not** validated therapeutic efficacy and do **not** constitute proof of antiviral activity or a cure.
 
-## Architecture
+## Pipeline
 
 ```
-Target HA Sequence ──► ESM-2 Encoder ──► Mean Pool ──► ┐
-                                                        ├── Concat ──► MLP ──► P_bind
-Candidate Sequence ──► ESM-2 Encoder ──► Mean Pool ──► ┘
+Model 2: EGNN Diffusion  →  InverseFold (ProteinMPNN-style)  →  sequences
+                                                                    │
+                                                                    ▼
+Model 1: Gradio GUI (ESM-2 + MLP)  ←  recommendations JSON/FASTA presets
 ```
 
-| Component | Specification |
-|-----------|---------------|
-| Encoder | `esm2_t12_35M_UR50D` (D = 480), frozen |
-| Pooling | Mean over sequence length |
-| MLP Head | 960 → 256 → 64 → 1 (BatchNorm, ReLU, Dropout) |
-| Output | Sigmoid probability ∈ [0, 1] |
-| Verdict | HIGH ≥ 0.70 · MODERATE ≥ 0.40 · LOW < 0.40 |
+There is **one GUI only** ([app.py](app.py)). Phases 3–5 run offline and write ranked candidates into `data/recommendations/` for the existing predictor to load.
 
 ## Quick Start
 
-### 1. Install dependencies
-
-Requires Python 3.9+ (on macOS with Homebrew Python issues, prefer `/usr/bin/python3`):
-
 ```bash
 /usr/bin/python3 -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
+source .venv/bin/activate
 pip install -r requirements.txt
-```
 
-### 2. Train the MLP head (optional but recommended)
-
-Uses proxy labels from influenza HA stem motifs and non-HA negatives:
-
-```bash
+# Model 1 — binding predictor head
 python scripts/train_mlp.py
-```
 
-Checkpoint saved to `checkpoints/binding_mlp.pt`.
+# Model 2 — EGNN diffusion + inverse fold
+python scripts/train_diffusion.py
 
-### 3. Launch the GUI
+# Closed loop — generate → score → rank → write recommendations
+python scripts/run_closed_loop.py
 
-```bash
+# Existing Gradio predictor (loads Rec #1–#3 from recommendations)
 python app.py
 ```
 
-Open the local URL (default `http://127.0.0.1:7860`).
+Open `http://127.0.0.1:7860`.
 
-## Project Structure
+## Components
+
+| Phase | Module | Entry point |
+|-------|--------|-------------|
+| 1–2 | FASTA prep + ESM-2/MLP GUI | `app.py`, `scripts/train_mlp.py` |
+| 3 | SE(3) EGNN diffusion (CoM-zeroed) | `src/models/egnn_layer.py`, `diffusion.py` |
+| 4 | ProteinMPNN-style inverse fold | `src/models/inverse_fold.py` |
+| 5 | Closed loop → GUI recommendations | `scripts/run_closed_loop.py` |
+
+### Model 1 (Judge)
+
+| Spec | Value |
+|------|-------|
+| Encoder | `esm2_t12_35M_UR50D` (D=480), frozen |
+| MLP | 960 → 256 → 64 → 1 (BatchNorm, Dropout, Sigmoid) |
+| Verdict | HIGH ≥ 0.70 · MODERATE ≥ 0.40 · LOW < 0.40 |
+
+### Model 2 (Creator)
+
+- EGNN message passing with coordinate updates (SE(3)-style)
+- Cosine diffusion schedule; **CoM subtraction every noise / denoise step**
+- Conditioning on H5N1 stem pocket (synthetic helix or optional real PDB via `--pdb`)
+- Inverse fold: graph MPNN over Cα → 20-class AA logits
+
+### Recommendations consumed by GUI
+
+After `run_closed_loop.py`:
+
+- `data/recommendations/candidates.json` — full ranked list + disclaimer
+- `data/recommendations/top_candidates.fasta`
+- `data/samples/recommended_{1,2,3}.fasta` — Gradio **Rec #1–#3** buttons
+
+## Project layout
 
 ```
 avian-influenza/
-├── app.py                      # Gradio GUI (Model 1)
-├── requirements.txt
-├── data/
-│   ├── h5n1_ha_target.fasta    # H5N1 HA reference (A/Vietnam/1203/2004)
-│   ├── reference/              # Source influenza sequence data
-│   └── samples/                # Preset candidate examples
-├── src/
-│   ├── preprocessing/          # FASTA parsing, sequence sanitization
-│   ├── models/                   # ESM-2 encoder + MLP predictor
-│   └── metrics/                  # Net charge, hydrophobicity
+├── app.py                          # Model 1 Gradio GUI only
 ├── scripts/
-│   └── train_mlp.py              # MLP head fine-tuning
-└── checkpoints/                  # Saved model weights
+│   ├── train_mlp.py
+│   ├── train_diffusion.py
+│   └── run_closed_loop.py
+├── src/
+│   ├── preprocessing/              # FASTA + PDB graph (15 Å)
+│   ├── models/                     # ESM-2, MLP, EGNN, diffusion, inverse fold
+│   ├── metrics/
+│   └── pipeline/                   # recommendation loaders for app.py
+├── data/
+│   ├── h5n1_ha_target.fasta
+│   ├── structures/                 # pocket PDBs
+│   ├── recommendations/            # closed-loop outputs
+│   └── samples/
+└── checkpoints/
 ```
 
-## Pipeline Roadmap
+## Optional: real pocket PDB
 
-| Phase | Module | Status |
-|-------|--------|--------|
-| 1 | Data ingestion & preprocessing | ✅ Implemented |
-| 2 | **Predictor GUI (Model 1)** | ✅ **This release** |
-| 3 | EGNN diffusion generator (Model 2) | Planned |
-| 4 | ProteinMPNN inverse folding | Planned |
-| 5 | Closed-loop integration | Planned |
-
-## Data Sources
-
-Reference sequences derived from:
-
-- NCBI influenza assemblies (`sequences.fasta`, `sequences.csv`)
-- UniProt Influenza A proteome (`uniprotkb_Influenza_A_2026_07_22.fasta`)
-
-Default H5N1 HA target: **A/Vietnam/1203/2004** hemagglutinin (UniProt `A0A076G8X7`).
+```bash
+python scripts/train_diffusion.py --pdb /path/to/1RUY.pdb
+python scripts/run_closed_loop.py --pdb /path/to/1RUY.pdb
+```
 
 ## License
 
-MIT — for research and educational use.
+MIT — research and educational use.
